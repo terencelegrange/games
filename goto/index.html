@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GOTO — Word Ladder Game</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="bar-left">
+      <a href="../index.html" class="back-link" title="Back to Games Vault">← Vault</a>
+    </div>
+
+    <div class="brand-logo" aria-label="GOTO">
+      <span class="logo-tile g">G</span>
+      <span class="logo-tile y">O</span>
+      <span class="logo-tile a">T</span>
+      <span class="logo-tile g">O</span>
+    </div>
+
+    <div class="bar-right">
+      <button type="button" class="hdr-btn" id="btn-coop" title="Solo or Co-op Relay">👥 Co-op</button>
+      <button type="button" class="hdr-btn" id="btn-puzzles" title="Choose or create a puzzle">🧩 Puzzles</button>
+      <button type="button" class="hdr-btn icon-btn" id="btn-theme" title="Toggle light/dark mode" aria-label="Toggle theme">🌙</button>
+      <button type="button" class="hdr-btn icon-btn" id="btn-audio" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+    </div>
+  </header>
+
+  <main class="game-shell">
+    <section class="puzzle-strip" aria-label="Puzzle info">
+      <div class="puzzle-title">
+        <span id="puzzle-name">Bakery Ladder</span>
+        <span class="puzzle-pair" id="puzzle-pair">PIES → BAKE</span>
+      </div>
+      <div class="stats-pills">
+        <span class="pill">STEPS <strong id="hud-steps">0</strong></span>
+        <span class="pill">PAR <strong id="hud-par">5</strong></span>
+        <span class="pill">BEST <strong id="hud-best">0</strong></span>
+      </div>
+    </section>
+
+    <section class="coop-banner" id="coop-banner" hidden>
+      <div class="turn-chip">
+        <span class="turn-dot" id="turn-dot"></span>
+        <span id="turn-label">Player 1's turn</span>
+      </div>
+      <div class="coop-roster" id="coop-roster"></div>
+    </section>
+
+    <div class="status-bar" id="status-bar" role="status" aria-live="polite">
+      Swap 1 letter per step to reach the goal word.
+    </div>
+
+    <section class="ladder-card" aria-label="Word ladder board">
+      <div class="ladder-rungs" id="ladder-rungs"></div>
+
+      <div class="goal-divider">GOAL</div>
+
+      <div class="rung-row goal-row" id="goal-row">
+        <div class="rung-meta">TARGET</div>
+        <div class="tiles-group" id="goal-tiles"></div>
+        <div class="rung-right" id="goal-tag">PAR 5</div>
+      </div>
+    </section>
+
+    <div class="action-bar">
+      <button type="button" class="act-btn" id="btn-undo" title="Undo last step (Ctrl/Cmd+Z)">↩ Undo</button>
+      <button type="button" class="act-btn" id="btn-hint" title="2-stage Par hint">💡 Hint</button>
+      <button type="button" class="act-btn" id="btn-restart" title="Restart current puzzle">↻ Reset</button>
+      <button type="button" class="act-btn primary" id="btn-random" title="Generate a random solvable pair">🎲 Random</button>
+    </div>
+
+    <p class="tip-line">
+      Tip: Type any 4-letter word, or click a tile on the latest word to swap just that 1 letter.
+    </p>
+
+    <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
+  </main>
+
+  <!-- Puzzles Modal -->
+  <dialog class="modal" id="puzzles-modal">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <h2>Puzzles</h2>
+        <button type="button" class="modal-close" data-close="puzzles-modal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="puzzle-grid" id="puzzle-grid"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="act-btn primary" id="btn-modal-random">🎲 Random Pair (Par 4–6)</button>
+      </div>
+
+      <form class="custom-form" id="custom-form">
+        <strong>Custom 4-Letter Pair</strong>
+        <div class="custom-row">
+          <input type="text" class="text-input" id="custom-start" maxlength="4" placeholder="START" autocomplete="off" required>
+          <span>→</span>
+          <input type="text" class="text-input" id="custom-goal" maxlength="4" placeholder="GOAL" autocomplete="off" required>
+          <button type="submit" class="act-btn primary">Play</button>
+        </div>
+        <div class="status-bar" id="custom-error"></div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Co-op Relay Modal -->
+  <dialog class="modal" id="coop-modal">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <h2>Co-op Relay (2–4 Players)</h2>
+        <button type="button" class="modal-close" data-close="coop-modal" aria-label="Close">✕</button>
+      </div>
+
+      <p class="tip-line" style="text-align:left;">
+        Take turns adding one valid word to the shared ladder. Each rung is tagged with the player who found it.
+      </p>
+
+      <div id="coop-players-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="act-btn" id="btn-add-player">+ Add Player</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="act-btn" id="btn-solo-mode">Switch to Solo</button>
+          <button type="button" class="act-btn primary" id="btn-start-coop">Start Co-op</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Victory Modal -->
+  <dialog class="modal" id="win-modal">
+    <div class="modal-inner">
+      <div class="modal-header">
+        <h2 id="win-title">Ladder Complete!</h2>
+        <button type="button" class="modal-close" data-close="win-modal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="win-summary">
+        <div class="win-stat">
+          <div class="val" id="win-steps">5</div>
+          <div class="lbl">Steps</div>
+        </div>
+        <div class="win-stat">
+          <div class="val" id="win-par">5</div>
+          <div class="lbl">Par</div>
+        </div>
+        <div class="win-stat">
+          <div class="val" id="win-score">1500</div>
+          <div class="lbl">Score</div>
+        </div>
+      </div>
+
+      <div class="coop-breakdown" id="win-coop-breakdown" hidden></div>
+
+      <div class="emoji-preview" id="win-emoji"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="act-btn" id="btn-share">📋 Copy Share Grid</button>
+        <button type="button" class="act-btn primary" id="btn-next-puzzle">Next Puzzle →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

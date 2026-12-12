@@ -1,0 +1,16 @@
+{
+  "name": "goto",
+  "version": "1.0.0",
+  "description": "GOTO - Wordle-inspired 1-letter word ladder puzzle game with Solo and Co-op Relay modes",
+  "type": "module",
+  "keywords": [
+    "wordle",
+    "word-ladder",
+    "puzzle",
+    "words",
+    "coop",
+    "arcade",
+    "html5"
+  ],
+  "license": "MIT"
+}
